@@ -25,10 +25,10 @@ docker compose up -d --build --scale backend=2
 ```
 
 ## Hasil Benchmark Grafana k6 (1 vs 2-3 Replika)
-| Skenario | Throughput (RPS) | p(95) Latency | Error Rate |
-|----------|------------------|---------------|------------|
-| 1 Replika | [isi angka] req/s | [isi angka] ms | [isi angka]% |
-| 2 Replika | [isi angka] req/s | [isi angka] ms | [isi angka]% |
+| Skenario | Throughput (RPS) | p(95) Latency | Error Rate | Data Received | Status |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Replika Backend (Skenario A) | 137.34 req/s | 102.48 ms | 0.00% | 457 MB | Lulus |
+| Replika Backend (Skenario B) | 98.08 req/s | 287.67 ms | 0.00% | 887 MB | Lulus |
 
 ## Akun Admin
 - Username: admin

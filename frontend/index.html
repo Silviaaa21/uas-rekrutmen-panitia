@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rekrutmen &amp; Seleksi Panitia Kampus</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Rekrutmen &amp; Seleksi Panitia Kampus</h1>
+    <div class="served">
+      Dilayani kontainer: <span id="handledBy" class="badge">-</span>
+      <button id="btnPing" type="button" class="ghost">Kirim 10 request uji</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Pendaftaran Calon Panitia</h2>
+      <form id="formRegister">
+        <label>Nama Lengkap
+          <input name="nama" required minlength="2" maxlength="100" placeholder="Contoh: Aldora Rian Perdana">
+        </label>
+        <label>Email
+          <input name="email" type="email" required placeholder="nama@student.telkomuniversity.ac.id">
+        </label>
+        <label>Divisi
+          <select name="divisi" required></select>
+        </label>
+        <label>Tautan Portofolio
+          <input name="portfolio_url" type="url" required placeholder="https://github.com/username">
+        </label>
+        <button type="submit">Daftar</button>
+      </form>
+      <p id="msgRegister" class="msg" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h2>Distribusi Beban (Nginx Round Robin)</h2>
+      <p class="hint">Pelacakan <code>container_id</code> &amp; header <code>X-Handled-By</code> sejak halaman dibuka. Bila replika &ge; 2, beban terbagi merata.</p>
+      <div id="distribusi" class="dist"></div>
+    </section>
+
+    <section class="card wide">
+      <div class="row">
+        <h2>Panel Seleksi (<span id="totalCount">0</span> Kandidat)</h2>
+        <select id="filterDivisi"><option value="">Semua divisi</option></select>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nama</th>
+              <th>Email</th>
+              <th>Divisi</th>
+              <th>Portofolio</th>
+              <th>Skor</th>
+              <th>Status</th>
+              <th>Evaluasi</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr><td colspan="9">Memuat...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="msgTable" class="msg" role="status"></p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

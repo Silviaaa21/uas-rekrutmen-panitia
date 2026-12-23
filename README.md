@@ -3,7 +3,7 @@
 Repositori: https://github.com/Silviaaa21/uas-rekrutmen-panitia
 
 ## Identitas Kelompok & Pembagian Peran
-- Anggota 1 (Backend REST API & Persistensi Data): [Nama] - [NIM]
+- Anggota 1 (Backend REST API & Persistensi Data): [Adinda Putri Silvia] - [101012300197]
 - Anggota 2 (Frontend UI, Nginx LB & Compose): [Aldora Rian Perdana] - [101012300289]
 - Anggota 3 (Stress Test k6, Jenkins CI/CD & Docs): [Hanifah Kamiliya Darmawan] - [101012300127]
 

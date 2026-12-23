@@ -25,15 +25,21 @@ export default function () {
   check(resList, { 'GET /candidates 200': (r) => r.status === 200 });
 
   // 3. Daftarkan kandidat baru
-  const payload = JSON.stringify({
-    name: `Kandidat-${__VU}-${__ITER}`,
-    division: 'Acara',
-    portfolio_url: 'https://github.com/contoh/portofolio',
-  });
-  const params = { headers: { 'Content-Type': 'application/json' } };
+ const payload = JSON.stringify({
+  nama: `Kandidat ${__VU}-${__ITER}`,
+  email: `kandidat${__VU}.${__ITER}@kampus.ac.id`,
+  divisi: 'Acara',
+  portfolio_url: 'https://example.com/portfolio',
+ });
 
-  const resCreate = http.post(`${BASE_URL}/register`, payload, params);
-  check(resCreate, { 'POST /register 201': (r) => r.status === 201 });
+ const params = {
+  headers: { 'Content-Type': 'application/json' },
+ };
+
+ const resCreate = http.post('http://nginx/register', payload, params);
+ check(resCreate, {
+  'POST /register 201': (r) => r.status === 201,
+ });
 
   // 4. Update skor & hapus kandidat jika berhasil dibuat
   if (resCreate.status === 201) {

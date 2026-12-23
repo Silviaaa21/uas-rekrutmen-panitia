@@ -22,9 +22,15 @@ Repositori: https://github.com/Silviaaa21/uas-rekrutmen-panitia
 git clone [https://github.com/Silviaaa21/uas-rekrutmen-panitia.git](https://github.com/Silviaaa21/uas-rekrutmen-panitia.git)
 cd uas-rekrutmen-panitia
 docker compose up -d --build --scale backend=2
+```
 
 ## Hasil Benchmark Grafana k6 (1 vs 2-3 Replika)
 | Skenario | Throughput (RPS) | p(95) Latency | Error Rate |
 |----------|------------------|---------------|------------|
 | 1 Replika | [isi angka] req/s | [isi angka] ms | [isi angka]% |
 | 2 Replika | [isi angka] req/s | [isi angka] ms | [isi angka]% |
+
+## Akun Admin
+- Username: admin
+- Password: panitia2026
+- Login: buka http://localhost:8080, klik Sign In Admin di pojok kanan atas.

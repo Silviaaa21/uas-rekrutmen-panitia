@@ -3,73 +3,375 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rekrutmen &amp; Seleksi Panitia Kampus</title>
+  <title>PanitiaHub — Rekrutmen Panitia Kampus</title>
+  <link rel="preload" href="assets/fonts/epilogue-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Rekrutmen &amp; Seleksi Panitia Kampus</h1>
-    <div class="served">
-      Dilayani kontainer: <span id="handledBy" class="badge">-</span>
-      <button id="btnPing" type="button" class="ghost">Kirim 10 request uji</button>
+  <!-- Full-bleed Animated Cosmic Video Background -->
+  <div class="bg-stage" aria-hidden="true">
+    <video class="bg-video" autoplay muted loop playsinline preload="auto">
+      <source src="assets/bg-cosmic.mp4" type="video/mp4">
+    </video>
+    <div class="bg-scrim"></div>
+  </div>
+
+  <!-- Minimalist Floating Topbar (Dribbble-inspired) -->
+  <header class="topbar">
+    <a href="#beranda" class="brand" data-view="beranda">
+      <svg class="brand-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect x="4" y="4" width="24" height="24" rx="8" stroke="currentColor" stroke-width="2" transform="rotate(12 16 16)"/>
+        <rect x="7" y="7" width="18" height="18" rx="6" stroke="currentColor" stroke-width="1.6" opacity="0.6" transform="rotate(-14 16 16)"/>
+      </svg>
+      <span class="brand-name">PanitiaHub</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Navigasi utama">
+      <button type="button" class="nav-link active" data-view="beranda">Beranda</button>
+      <button type="button" class="nav-link" data-view="kelulusan">Kelulusan</button>
+      <button type="button" class="nav-link" data-view="daftar">Pendaftaran</button>
+      <button type="button" class="nav-link hidden" id="navAdminBtn" data-view="admin">Panel Admin</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button type="button" class="btn-text" id="btnAuthAction">Sign In Admin</button>
+      <button type="button" class="btn-white-sm" data-goto="daftar">Daftar</button>
     </div>
   </header>
 
-  <main>
-    <section class="card">
-      <h2>Pendaftaran Calon Panitia</h2>
-      <form id="formRegister">
-        <label>Nama Lengkap
-          <input name="nama" required minlength="2" maxlength="100" placeholder="Contoh: Aldora Rian Perdana">
-        </label>
-        <label>Email
-          <input name="email" type="email" required placeholder="nama@student.telkomuniversity.ac.id">
-        </label>
-        <label>Divisi
-          <select name="divisi" required></select>
-        </label>
-        <label>Tautan Portofolio
-          <input name="portfolio_url" type="url" required placeholder="https://github.com/username">
-        </label>
-        <button type="submit">Daftar</button>
-      </form>
-      <p id="msgRegister" class="msg" role="status"></p>
+  <main class="shell">
+    <!-- ================================================================ -->
+    <!-- VIEW 1: BERANDA (Dribbble Cinematic Hero Composition)            -->
+    <!-- ================================================================ -->
+    <section id="view-beranda" class="view active">
+      <div class="hero-stage">
+        <div class="hero-center">
+          <h1 class="hero-title">Seleksi panitia yang rapi,<br>transparan setiap tahap.</h1>
+          <p class="hero-sub">
+            Portal resmi pendaftaran calon panitia kampus, pemantauan status <em>waiting</em> secara real-time, dan pengumuman kelulusan terbuka.
+          </p>
+          <div class="hero-cta">
+            <button type="button" class="btn-white" data-goto="daftar">Daftar Sekarang</button>
+            <button type="button" class="btn-glass" data-goto="kelulusan">Lihat Kelulusan</button>
+          </div>
+        </div>
+
+        <!-- Bottom 3-Column Editorial Strip (Dribbble style) -->
+        <div class="hero-bottom">
+          <div class="hero-bl">
+            <div class="hero-bl-title">Alur Seleksi</div>
+            <div class="hero-bl-sub">Daftar &rarr; Waiting &rarr; Pengumuman Lulus</div>
+          </div>
+
+          <button type="button" class="hero-play" data-goto="kelulusan" title="Lihat Board Kelulusan & Waiting" aria-label="Lihat Board Kelulusan">
+            <span>&#9654;</span>
+          </button>
+
+          <div class="hero-br">
+            <div class="hero-metric">
+              <span id="heroLulus">0</span><span class="metric-small"> / <span id="heroTotal">0</span></span>
+            </div>
+            <div class="hero-br-sub">
+              Lolos dari total pendaftar &bull; <span id="heroWaiting">0</span> waiting
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="card">
-      <h2>Distribusi Beban (Nginx Round Robin)</h2>
-      <p class="hint">Pelacakan <code>container_id</code> &amp; header <code>X-Handled-By</code> sejak halaman dibuka. Bila replika &ge; 2, beban terbagi merata.</p>
-      <div id="distribusi" class="dist"></div>
+    <!-- ================================================================ -->
+    <!-- VIEW 2: KELULUSAN & WAITING BOARD (Umum, Dinamis, Tidak Flat)    -->
+    <!-- ================================================================ -->
+    <section id="view-kelulusan" class="view">
+      <div class="page-head">
+        <div>
+          <span class="kicker">PORTAL UMUM &bull; LIVE STATUS</span>
+          <h2>Pengumuman Kelulusan &amp; Antrean Waiting</h2>
+        </div>
+        <div class="filter-bar">
+          <input id="pubSearch" type="search" class="glass-input sm" placeholder="Cari nama kandidat...">
+          <select id="pubDivisi" class="glass-select sm" aria-label="Filter divisi">
+            <option value="">Semua Divisi</option>
+          </select>
+          <button type="button" class="btn-glass sm" id="btnRefreshPublic">Refresh</button>
+        </div>
+      </div>
+
+      <!-- Compact Animated KPI Strip -->
+      <div class="stat-strip">
+        <div class="stat-card">
+          <span class="stat-label">Total Pendaftar</span>
+          <strong class="stat-val" id="pubTotal">0</strong>
+        </div>
+        <div class="stat-card stat-emerald">
+          <span class="stat-label">Lolos Seleksi</span>
+          <strong class="stat-val" id="pubLulus">0</strong>
+          <span class="stat-note" id="pubRate">0% lulus</span>
+        </div>
+        <div class="stat-card stat-amber">
+          <span class="stat-label"><span class="dot-pulse amber"></span> Waiting</span>
+          <strong class="stat-val" id="pubWaiting">0</strong>
+          <span class="stat-note">Sedang dinilai</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Rata-rata Skor</span>
+          <strong class="stat-val" id="pubAvg">0.0</strong>
+        </div>
+      </div>
+
+      <!-- Animated Marquee Ticker for Passed Candidates -->
+      <div class="marquee-box" aria-label="Ticker peserta lulus">
+        <span class="marquee-tag">LIVE LOLOS</span>
+        <div class="marquee-viewport">
+          <div id="lulusMarquee" class="marquee-track">
+            <span>Menunggu pengumuman peserta lulus...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-Column Dynamic Board: Lulus (kiri) + Waiting Queue (kanan) -->
+      <div class="board-grid">
+        <!-- Kolom Lulus -->
+        <div class="glass-panel">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <span class="dot-pulse emerald"></span>
+              <h3>Peserta Dinyatakan Lulus</h3>
+            </div>
+            <span class="count-pill emerald" id="badgeLulusCount">0</span>
+          </div>
+          <div id="lulusList" class="card-stack">
+            <div class="empty-state">Belum ada peserta berstatus Lulus.</div>
+          </div>
+        </div>
+
+        <!-- Kolom Waiting (Animasi Progress & Pulse) -->
+        <div class="glass-panel">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <span class="dot-pulse amber"></span>
+              <h3>Antrean Waiting (Menunggu Evaluasi)</h3>
+            </div>
+            <span class="count-pill amber" id="badgeWaitingCount">0</span>
+          </div>
+          <div id="waitingList" class="card-stack">
+            <div class="empty-state">Tidak ada pendaftar dalam antrean waiting.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Division Breakdown -->
+      <div class="glass-panel compact-div">
+        <div class="panel-head">
+          <h3>Sebaran Pendaftar per Divisi</h3>
+          <span class="muted-xs">Diperbarui otomatis dari server</span>
+        </div>
+        <div id="pubDivisiGrid" class="div-grid"></div>
+      </div>
     </section>
 
-    <section class="card wide">
-      <div class="row">
-        <h2>Panel Seleksi (<span id="totalCount">0</span> Kandidat)</h2>
-        <select id="filterDivisi"><option value="">Semua divisi</option></select>
+    <!-- ================================================================ -->
+    <!-- VIEW 3: PENDAFTARAN & CEK STATUS MANDIRI (Calon Panitia)         -->
+    <!-- ================================================================ -->
+    <section id="view-daftar" class="view">
+      <div class="page-head">
+        <div>
+          <span class="kicker">CALON PANITIA</span>
+          <h2>Formulir Pendaftaran &amp; Cek Status</h2>
+        </div>
       </div>
-      <div class="tablewrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Nama</th>
-              <th>Email</th>
-              <th>Divisi</th>
-              <th>Portofolio</th>
-              <th>Skor</th>
-              <th>Status</th>
-              <th>Evaluasi</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="tbody">
-            <tr><td colspan="9">Memuat...</td></tr>
-          </tbody>
-        </table>
+
+      <div class="two-col">
+        <!-- Form Daftar -->
+        <div class="glass-panel">
+          <div class="panel-head">
+            <h3>Daftar Calon Panitia</h3>
+            <span class="mono-pill">POST /register</span>
+          </div>
+
+          <form id="formRegister" class="stack-form">
+            <label class="field">
+              <span>Nama Lengkap</span>
+              <input name="nama" class="glass-input" required minlength="2" maxlength="100" placeholder="Contoh: Aldora Rian Perdana">
+            </label>
+
+            <label class="field">
+              <span>Email Kampus</span>
+              <input name="email" type="email" class="glass-input" required placeholder="nama@student.telkomuniversity.ac.id">
+            </label>
+
+            <div class="field-2">
+              <label class="field">
+                <span>Divisi Pilihan</span>
+                <select name="divisi" class="glass-select" required></select>
+              </label>
+              <label class="field">
+                <span>Tautan Portofolio</span>
+                <input name="portfolio_url" type="url" class="glass-input" required placeholder="https://github.com/username">
+              </label>
+            </div>
+
+            <div class="form-foot">
+              <p id="msgRegister" class="msg" role="status"></p>
+              <button type="submit" class="btn-white">Kirim Pendaftaran</button>
+            </div>
+          </form>
+
+          <!-- Bukti Pendaftaran -->
+          <div id="receiptCard" class="receipt hidden">
+            <div class="receipt-top">
+              <span class="status-pill st-waiting"><span class="dot-pulse amber"></span> Waiting</span>
+              <code id="receiptId">-</code>
+            </div>
+            <strong id="receiptName">-</strong>
+            <p id="receiptMeta">-</p>
+          </div>
+        </div>
+
+        <!-- Cek Status Mandiri -->
+        <div class="glass-panel">
+          <div class="panel-head">
+            <h3>Cek Status Pendaftaran Saya</h3>
+            <span class="muted-xs">Real-time</span>
+          </div>
+          <p class="muted-sm">Masukkan email atau nama lengkap yang Anda daftarkan untuk mengecek apakah status Anda masih <em>Waiting</em>, <em>Lulus</em>, atau <em>Tidak Lulus</em>.</p>
+
+          <form id="formCheckStatus" class="inline-form">
+            <input id="checkQuery" type="text" class="glass-input" required placeholder="Email atau nama lengkap persis">
+            <button type="submit" class="btn-white sm">Cek</button>
+          </form>
+
+          <div id="checkResult" class="check-result hidden"></div>
+
+          <div class="mini-steps">
+            <div class="mini-step"><span>01</span><div><strong>Daftar</strong><small>Isi biodata, divisi, &amp; portofolio.</small></div></div>
+            <div class="mini-step"><span>02</span><div><strong>Waiting</strong><small>Masuk antrean evaluasi tim admin.</small></div></div>
+            <div class="mini-step"><span>03</span><div><strong>Pengumuman</strong><small>Hasil lulus langsung tampil di portal.</small></div></div>
+          </div>
+        </div>
       </div>
-      <p id="msgTable" class="msg" role="status"></p>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 4: PANEL ADMIN (TERKUNCI LOGIN — Evaluasi + LB Telemetry)   -->
+    <!-- ================================================================ -->
+    <section id="view-admin" class="view">
+      <div class="page-head">
+        <div>
+          <span class="kicker">ADMIN ONLY &bull; AKSES TERBATAS</span>
+          <h2>Panel Seleksi &amp; Monitoring Cluster</h2>
+        </div>
+        <div class="admin-top-tools">
+          <div class="node-pill">
+            <span class="dot-pulse emerald"></span>
+            <span>Node:</span>
+            <strong id="handledBy">-</strong>
+          </div>
+          <button type="button" class="btn-white sm" id="btnPing">Uji 10x LB</button>
+          <button type="button" class="btn-glass sm" id="btnResetStats">Reset LB</button>
+          <button type="button" class="btn-danger-sm" id="btnLogout">Logout</button>
+        </div>
+      </div>
+
+      <!-- Admin Telemetry Row: Sebaran Divisi + Nginx Round Robin LB -->
+      <div class="two-col admin-telemetry">
+        <div class="glass-panel">
+          <div class="panel-head">
+            <h3>Sebaran Pendaftar per Divisi</h3>
+            <button type="button" class="btn-glass sm" id="btnRefreshAdmin">Refresh</button>
+          </div>
+          <div id="adminDivisiStats" class="bar-list"></div>
+        </div>
+
+        <div class="glass-panel">
+          <div class="panel-head">
+            <h3>Distribusi Beban Nginx (Round Robin)</h3>
+            <span class="mono-pill">X-Handled-By</span>
+          </div>
+          <div class="lb-mini-kpi">
+            <div><span>Replika</span><strong id="replicaCount">0</strong></div>
+            <div><span>Request</span><strong id="requestTotal">0</strong></div>
+            <div><span>Cluster</span><strong id="clusterStatus" class="text-ok">Siap</strong></div>
+          </div>
+          <div id="distribusi" class="bar-list">
+            <div class="empty-state">Klik "Uji 10x LB" untuk menguji distribusi Round Robin.</div>
+          </div>
+          <ul id="requestLog" class="log-list"></ul>
+        </div>
+      </div>
+
+      <!-- Admin Table: Cek Data, Evaluasi Skor, Hapus -->
+      <div class="glass-panel">
+        <div class="panel-head wrap">
+          <h3>Data &amp; Evaluasi Kandidat (<span id="adminTotalCount">0</span>)</h3>
+          <div class="filter-bar">
+            <input id="adminSearch" type="search" class="glass-input sm" placeholder="Cari nama / email...">
+            <select id="adminFilterDivisi" class="glass-select sm" aria-label="Filter divisi admin">
+              <option value="">Semua Divisi</option>
+            </select>
+            <select id="adminFilterStatus" class="glass-select sm" aria-label="Filter status admin">
+              <option value="">Semua Status</option>
+              <option value="Terdaftar">Waiting (Terdaftar)</option>
+              <option value="Lulus">Lulus</option>
+              <option value="Tidak Lulus">Tidak Lulus</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kandidat</th>
+                <th>Divisi</th>
+                <th>Portofolio</th>
+                <th>Skor</th>
+                <th>Status</th>
+                <th>Evaluasi</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody">
+              <tr><td colspan="7" class="empty-state">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p id="msgTable" class="msg" role="status"></p>
+      </div>
     </section>
   </main>
+
+  <!-- ADMIN LOGIN MODAL -->
+  <div id="loginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="kicker">AKSES TERBATAS</span>
+          <h3 id="loginTitle">Login Admin Panitia</h3>
+        </div>
+        <button type="button" class="icon-close" id="btnCloseLogin" aria-label="Tutup">&times;</button>
+      </div>
+      <p class="muted-sm">Masuk dengan akun admin untuk mengakses Panel Evaluasi Kandidat dan Monitoring Load Balancer.</p>
+
+      <form id="formLogin" class="stack-form">
+        <label class="field">
+          <span>Username Admin</span>
+          <input id="loginUser" class="glass-input" required autocomplete="username" placeholder="Masukkan username">
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="loginPass" type="password" class="glass-input" required autocomplete="current-password" placeholder="Masukkan password">
+        </label>
+        <p id="msgLogin" class="msg" role="status"></p>
+        <button type="submit" class="btn-white full">Masuk sebagai Admin</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
   <script src="app.js"></script>
 </body>
 </html>

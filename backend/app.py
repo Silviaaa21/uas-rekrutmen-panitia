@@ -1,9 +1,14 @@
 
+import base64
+import hashlib
+import hmac
 import os
 import socket
 import sqlite3
+import time
 import uuid
 from contextlib import contextmanager
+from functools import wraps
 
 from flask import Flask, jsonify, request
 
@@ -18,6 +23,40 @@ DATABASE = os.path.join(DATA_DIR, "candidates.db")
 
 # Identitas container untuk kebutuhan load balancing.
 CONTAINER_ID = socket.gethostname()
+
+# Autentikasi admin. Nilai bisa diganti lewat environment (lihat docker-compose.yml).
+# Token bersifat stateless (HMAC), jadi sah di semua replika selama AUTH_SECRET sama.
+ADMIN_USER = os.environ.get("ADMIN_USER", "admin")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "panitia2026")
+AUTH_SECRET = os.environ.get("AUTH_SECRET", "ganti-secret-ini").encode()
+TOKEN_TTL = 8 * 3600  # detik
+
+
+def make_token():
+    exp = str(int(time.time()) + TOKEN_TTL)
+    sig = hmac.new(AUTH_SECRET, exp.encode(), hashlib.sha256).hexdigest()
+    return base64.urlsafe_b64encode(f"{exp}.{sig}".encode()).decode()
+
+
+def is_admin():
+    header = request.headers.get("Authorization", "")
+    if not header.startswith("Bearer "):
+        return False
+    try:
+        exp, sig = base64.urlsafe_b64decode(header[7:].encode()).decode().split(".", 1)
+        good = hmac.new(AUTH_SECRET, exp.encode(), hashlib.sha256).hexdigest()
+        return hmac.compare_digest(sig, good) and int(exp) > time.time()
+    except Exception:
+        return False
+
+
+def admin_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not is_admin():
+            return response({"error": "Unauthorized: login admin diperlukan"}), 401
+        return fn(*args, **kwargs)
+    return wrapper
 
 
 @contextmanager
@@ -80,6 +119,39 @@ def health():
         }), 500
 
 
+@app.route("/login", methods=["POST"])
+def login():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return response({"error": "Request body must be valid JSON"}), 400
+
+    user = str(data.get("username", ""))
+    password = str(data.get("password", ""))
+    ok_user = hmac.compare_digest(user.encode(), ADMIN_USER.encode())
+    ok_pass = hmac.compare_digest(password.encode(), ADMIN_PASSWORD.encode())
+    if not (ok_user and ok_pass):
+        return response({"error": "Username atau password salah"}), 401
+
+    return response({"token": make_token(), "expires_in": TOKEN_TTL}), 200
+
+
+@app.route("/status", methods=["GET"])
+def check_status():
+    """Cek status mandiri (publik): cocok persis dengan email atau nama."""
+    q = request.args.get("q", "").strip().lower()
+    if not q:
+        return response({"error": "Parameter 'q' wajib diisi"}), 400
+
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT nama, divisi, score, status FROM candidates "
+            "WHERE lower(email) = ? OR lower(nama) = ? LIMIT 5",
+            (q, q)
+        ).fetchall()
+
+    return response({"matches": [dict(r) for r in rows]}), 200
+
+
 @app.route("/candidates", methods=["GET"])
 def get_candidates():
     with get_db() as conn:
@@ -88,6 +160,12 @@ def get_candidates():
         ).fetchall()
 
     candidates = [dict(row) for row in rows]
+
+    # Publik hanya melihat data papan pengumuman; email & portofolio khusus admin.
+    if not is_admin():
+        for c in candidates:
+            c.pop("email", None)
+            c.pop("portfolio_url", None)
 
     return response({
         "total": len(candidates),
@@ -164,6 +242,7 @@ def register_candidate():
 
 
 @app.route("/candidates/<candidate_id>/score", methods=["PUT"])
+@admin_required
 def update_score(candidate_id):
     data = request.get_json(silent=True)
 
@@ -213,6 +292,7 @@ def update_score(candidate_id):
 
 
 @app.route("/candidates/<candidate_id>", methods=["DELETE"])
+@admin_required
 def delete_candidate(candidate_id):
     with get_db() as conn:
         cursor = conn.execute(
